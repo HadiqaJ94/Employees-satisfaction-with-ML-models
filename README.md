@@ -1,4 +1,4 @@
-# Finding employees satisfaction rating of PwC using ML
+# Predicting employees satisfaction through rating surveys of PwC using ML
 
 This project is about building and iterating on a Machine Learning pipeline that solves a real business challenge, supported by a proper EDA, preprocessing, modelling, and experiment tracking workflow.
 
