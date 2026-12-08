@@ -1,7 +1,6 @@
-# Supervised Learning – Final Project
-Finding employees satisfaction rating of PwC using ML - Hadiqa JAVAID, Manel RAHALI, Soumaya ATOUI
+# Finding employees satisfaction rating of PwC using ML
 
-As part of the course Supervised Learning, this project requires building and iterating on a Machine Learning pipeline that solves a real business challenge, supported by a proper EDA, preprocessing, modelling, and experiment tracking workflow.
+This project is about building and iterating on a Machine Learning pipeline that solves a real business challenge, supported by a proper EDA, preprocessing, modelling, and experiment tracking workflow.
 
 We tried three models CatBoost, RandomforestClassifier and LightGBM to achieve results. All three models are uplaoded for reference. However, since catboost performed the best, we explained that more.
 
