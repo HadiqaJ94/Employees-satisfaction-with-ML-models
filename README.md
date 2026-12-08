@@ -1,120 +1,110 @@
-# Predicting employees satisfaction through rating surveys of PwC using ML
+# Predicting At-Risk Employees at PwC from Glassdoor Reviews
 
-This project is about building and iterating on a Machine Learning pipeline that solves a real business challenge, supported by a proper EDA, preprocessing, modelling, and experiment tracking workflow.
+A supervised machine learning project that identifies PwC employees at risk of low satisfaction. The data is ~43,000 public Glassdoor reviews of PwC (2008–2024). We clean and engineer the data, explore it, and compare three tree-based classifiers: **CatBoost**, **Random Forest** and **LightGBM**.
 
-We tried three models CatBoost, RandomforestClassifier and LightGBM to achieve results. All three models are uplaoded for reference. However, since catboost performed the best, we explained that more.
+**Team:** Manel Rahali, Soumaya Atoui, Hadiqa Javaid — Supervised Learning course, Albert School (November 2025).
 
-# 🧩 Business Use Case (BUC)
-The company conducts a global annual employee engagement survey. Each employee provides:
-- a satisfaction rating from 1 to 5,
+---
 
-- demographic information (country, position level, function),
+## Business use case
 
-- employment status (current or former),
+HR teams do not need a model that predicts a rating of 3.9 instead of 4.1. They need to know:
 
-- additional binary engagement indicators (recommender, commercial perspective, CEO approval).
+- **Who** is at risk of low satisfaction.
+- **Where** the risk is higher (country, position level, function).
+- **Which signals** come before low satisfaction (recommendation, CEO approval, business outlook).
 
+For this reason, we frame the task as **binary classification**, not regression.
 
-Although the survey provides a numerical rating, the real business objective is not to predict the exact number (e.g., 3.8 or 4.2).
-Predicting small variations of a satisfaction score does not help HR teams make meaningful decisions.
- 
-# ✔ What the business truly needs:
-- Identify employees at risk of low satisfaction
-  
-- Understand which countries, roles or functions show higher risk
+### Target variable
 
-- Detect early warning signs based on engagement indicators
-
-This aligns much better with a classification problem than a regression problem.
-
-# 🎯 Why the ML target is NOT rating but at_risk
-Rating (1–5) is highly skewed towards positive values: most employees give 4–5, and only a minority give 1–3.
-Trying to predict these exact values would:
-- produce meaningless outputs (e.g., “your predicted satisfaction is 4.1”)
-
-- fail to answer the business question
-
-- be sensitive to noise and unbalanced variations
-
-- force us into a regression problem with no operational value
-
-# ✔ To solve the real business problem, we transform rating into:
+```python
 at_risk = 1 if rating <= 3 else 0
-This makes the target:
-- Binary categorical
+```
 
-- Meaningful
+| Value | Meaning |
+|---|---|
+| `1` | At risk (dissatisfied or possibly disengaged) |
+| `0` | Not at risk (satisfied) |
 
-- Aligned with HR needs
+Ratings are skewed toward 4–5 (mean 3.83). About **32%** of reviews are at risk, so the classes are imbalanced.
 
-- Suitable for classification algorithms
+---
 
-# ✔ Interpretation:
-1 = at-risk employee (dissatisfied or potentially disengaged)
-0 = not at risk (satisfied and stable)
+## How to run
 
-👉 This transformation turns the project into a binary supervised classification task, which is far more aligned with real HR decision-making.
-# 📊 Dataset
-The dataset contains ~43,000 real survey responses, including:
-Raw satisfaction rating (used only to create at_risk)
+The notebooks were developed in **Google Colab**.
 
-- Country (65 levels)
+1. Open the notebooks in Colab (or Jupyter) in order `1` → `5`.
+2. Upload the CSV files. The notebooks read them from `/content/`. For a local run, change the paths to the repository folder.
+3. Install the dependencies:
 
-- Position level (7 levels)
+```bash
+pip install pandas numpy matplotlib seaborn missingno scikit-learn category_encoders catboost lightgbm imbalanced-learn openpyxl
+```
 
-- Function area (8 levels)
+---
 
-- Employee status (current or former)
+## Dataset
 
-- Binary engagement indicators (*_bin)
+Glassdoor reviews of PwC, scraped from the French-language interface. The raw file is `merged_data_pwc_deteriorated.csv`. After cleaning, the data is in `pwc_cleaned_dataset.csv`, and with the target added in `pwc_with_at_risk.csv` (43,452 rows).
 
-- Survey year
+**Final features:** country (65), position level (Intern → Partner), function area (8 groups), employee status (current/former), review year, and three engagement indicators: recommends PwC, approves of CEO, business outlook. Free-text columns (pros, cons, title) are not used.
 
-The dataset is real-world (not synthetic) and fully eligible for the project.
+---
 
-# 🧪 Data Science Methodology
-✔ 1. EDA (Exploratory Data Analysis)
-The EDA will:
-- explore distributions
+## Repository structure
 
-- examine missing values
+| Notebook | Content |
+|---|---|
+| `1_cleaning_pwc.ipynb` | Data cleaning and feature engineering: French dates → datetime, location → country (rule-based mapping), job titles → `position_level` and `function_area` (ordered regex rules), engagement indicators → numeric, first EDA |
+| `2_EDA.ipynb` | Exploratory analysis: distributions, missing values, correlation matrix, creation of `at_risk`, at-risk rate by country, level, function, status and year |
+| `3_CatBoost.ipynb` | **Main model.** Preprocessing, chronological 80/20 train/test split, CatBoost training and evaluation |
+| `4_random_forest_classifier_(Optional).ipynb` | Random Forest with `class_weight='balanced'`, hyperparameter tuning with `RandomizedSearchCV`, feature importance |
+| `5_randomforest_&_lightGBM_optional.ipynb` | Random Forest with and without SMOTE, LightGBM with SMOTE, model comparison |
+| `Slides.pdf` | Final presentation |
 
-- analyze satisfaction across countries, roles, functions
+---
 
-- inspect engagement indicators
+## Methodology
 
-- define and analyze the at_risk target
+1. **Cleaning:** map ~1,200 locations to countries and ~4,200 job titles to seniority levels and function areas.
+2. **Preprocessing:** ordinal encoding for position level, one-hot encoding for function area, target or label encoding for country. Missing engagement indicators are imputed with a Random Forest. `rating` is removed from the features.
+3. **Modelling:** CatBoost with a chronological split. Random Forest (tuned with `RandomizedSearchCV`) and LightGBM (with SMOTE) with a stratified random split.
 
-- identify class imbalance
+---
 
-- justify the features to be used in the ML model
+## Results
 
+Test-set results, as reported in the notebooks. The at-risk class is the positive class.
 
-# ✔ 2. Preprocessing
-Performed in main.py, including:
-- encoding categorical variables (OneHotEncoder)
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| **CatBoost** | **0.929** | **0.894** | **0.882** | **0.888** | **0.932** |
+| LightGBM + SMOTE | 0.755 | 0.59 | 0.73 | 0.66 | 0.838 |
+| Random Forest (tuned) | 0.741 | 0.566 | 0.806 | 0.665 | — |
+| Random Forest (baseline) | 0.752 | 0.604 | 0.642 | 0.623 | — |
+| Random Forest + SMOTE | 0.746 | 0.59 | 0.67 | 0.63 | — |
 
-- handling missing values
+### Main findings from the EDA
+- Employees who approve of the CEO rate PwC above 4.0 on average. Employees who disapprove rate it about 2.2.
+- The at-risk rate changes by country, position level and function. Dissatisfaction is structured, not random.
+- Review volume increases strongly after 2018, but the at-risk share stays relatively stable.
 
-- splitting the data (train/test)
+### Recommendations
+- Prioritize HR action by country, role and function. Examples: Hong Kong, Italy, Associates, Audit–Assurance.
+- Collect employee feedback every quarter.
+- Use the model as an early-warning tool based on engagement indicators.
 
-- creating a scikit-learn Pipeline
+---
 
-- preparing inputs for classification
+## Limitations
 
+The scores above, especially for CatBoost, are probably **optimistic**:
 
-# ✔ 3. Machine Learning Modelling
-- Baseline (DummyClassifier)
+- **Target leakage through imputation.** The model that fills missing engagement indicators uses `rating` as an input. More than half of these values are imputed, so they carry information about the target into the features.
+- **Target encoding on the full dataset.** In `3_CatBoost.ipynb`, the country target encoder is fitted on all rows, including the test set.
+- **Test set used for early stopping.** CatBoost uses the test set as `eval_set`, so the test set influences training.
+- **Different splits.** CatBoost uses a chronological split; the other models use a random split. The scores are not directly comparable.
 
-- RandomForestClassifier
-
-- Cross-validation
-
-- Evaluation using ROC-AUC, F1, recall
-
-- Feature importance
-
-- Iterative experiment tracking (each experiment → commit)
-
-We tried three models CatBoost, RandomforestClassifier (Optional) and LightGBM(Optional) to perform the same results. All three models are uplaoded for reference. However, since catboost performed the best, we explained that more. 
-
+**Possible next steps:** impute without `rating` (or keep missing values as their own category), fit all encoders and imputers on the training set only inside a scikit-learn `Pipeline`, use a separate validation set for early stopping, evaluate all models on the same split, add a `DummyClassifier` baseline, and use the free-text `pros` / `cons` with NLP.
